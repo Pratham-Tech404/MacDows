@@ -9,6 +9,9 @@ project(MacDows
 include(FetchContent)
 include(CTest)
 
+# miniz 3.0.2 declares CMake 3.0; CMake 4 requires a newer policy baseline.
+set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
+
 set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(BUILD_FUZZERS OFF CACHE BOOL "" FORCE)
 set(INSTALL_PROJECT OFF CACHE BOOL "" FORCE)
