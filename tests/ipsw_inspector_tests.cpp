@@ -1,4 +1,5 @@
 #include "macdows/ipsw/ipsw_inspector.hpp"
+#include "macdows/cpu/arm64_decoder.hpp"
 
 #include <miniz.h>
 
@@ -128,13 +129,49 @@ void TestInvalidArchive() {
     Require(!error.empty(), "Invalid archive did not return a diagnostic.");
 }
 
+void TestA64Decoder() {
+    using macdows::cpu::DecodeA64;
+    using macdows::cpu::Opcode;
+
+    const auto nop = DecodeA64(0xD503201Fu);
+    Require(nop.opcode == Opcode::Nop, "NOP was not decoded.");
+
+    const auto add = DecodeA64(0x91000420u); // ADD X0, X1, #1
+    Require(add.opcode == Opcode::AddImmediate, "ADD immediate was not decoded.");
+    Require(add.is64Bit, "64-bit ADD width was not preserved.");
+    Require(add.rd == 0 && add.rn == 1, "ADD registers were decoded incorrectly.");
+    Require(add.immediate == 1 && add.shift == 0, "ADD immediate was decoded incorrectly.");
+
+    const auto sub = DecodeA64(0x51048C62u); // SUB W2, W3, #0x123
+    Require(sub.opcode == Opcode::SubImmediate, "SUB immediate was not decoded.");
+    Require(!sub.is64Bit, "32-bit SUB width was not preserved.");
+    Require(sub.rd == 2 && sub.rn == 3, "SUB registers were decoded incorrectly.");
+    Require(sub.immediate == 0x123, "SUB immediate value was decoded incorrectly.");
+
+    const auto branch = DecodeA64(0x14000002u); // B +8
+    Require(branch.opcode == Opcode::Branch, "B was not decoded.");
+    Require(branch.branchOffset == 8, "Positive branch offset is incorrect.");
+
+    const auto branchLink = DecodeA64(0x97FFFFFFu); // BL -4
+    Require(branchLink.opcode == Opcode::BranchLink, "BL was not decoded.");
+    Require(branchLink.branchOffset == -4, "Negative branch offset is incorrect.");
+
+    const auto ret = DecodeA64(0xD65F03C0u); // RET X30
+    Require(ret.opcode == Opcode::Return, "RET was not decoded.");
+    Require(ret.rn == 30, "RET source register is incorrect.");
+
+    const auto unknown = DecodeA64(0xFFFFFFFFu);
+    Require(unknown.opcode == Opcode::Unknown, "Unknown instruction was misclassified.");
+}
+
 } // namespace
 
 int main() {
     try {
         TestValidArchive();
         TestInvalidArchive();
-        std::cout << "MacDows IPSW inspector tests passed.\n";
+        TestA64Decoder();
+        std::cout << "MacDows core tests passed.\n";
         return 0;
     } catch (const std::exception& exception) {
         std::cerr << "Test failure: " << exception.what() << '\n';
