@@ -14,7 +14,7 @@ The native Windows shell can select an IPSW and inspect its ZIP central director
 
 - **Desktop application:** native Win32/C++20 interface.
 - **Image inspection:** read-only IPSW ZIP metadata inspection.
-- **Guest CPU:** planned ARM64-to-x86-64 execution backend.
+- **Guest CPU:** initial A64 decoder for NOP, ADD/SUB immediate, B/BL, and RET; execution semantics are not implemented yet.
 - **Virtual platform:** planned guest memory, firmware, and device interfaces.
 - **Graphics:** planned guest graphics abstraction and host translation path.
 - **Runtime:** planned coordination of CPU, memory, devices, storage, and diagnostics.
@@ -35,7 +35,7 @@ cmake --build build --config Release
 .\build\Release\MacDows.exe
 ```
 
-The first configure downloads the pinned miniz dependency. The inspector reads the ZIP central directory only; it does not decompress archive entries. The portable IPSW inspection library and its synthetic archive tests can also be built on Linux. The native desktop application is Windows-only.
+The first configure downloads the pinned miniz dependency. The inspector reads the ZIP central directory only; it does not decompress archive entries. The portable IPSW inspection library, initial A64 decoder, and synthetic tests can also be built on Linux. The native desktop application is Windows-only.
 
 ## Project principles
 
