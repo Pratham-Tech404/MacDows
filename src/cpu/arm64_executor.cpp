@@ -106,6 +106,43 @@ StepResult Step(CpuState& state, std::uint32_t instructionWord) {
         return result;
     }
 
+
+    case Opcode::MoveWide: {
+        if (decoded.rd == 31) {
+            // Move-wide instructions target the zero register when Rd is 31.
+            state.pc += 4;
+            result.status = StepStatus::Executed;
+            return result;
+        }
+
+        const std::uint64_t mask = WidthMask(decoded.is64Bit);
+        const std::uint64_t shiftedImmediate =
+            static_cast<std::uint64_t>(decoded.immediate) << decoded.shift;
+        std::uint64_t value = 0;
+
+        switch (decoded.moveWideKind) {
+        case MoveWideKind::MoveNot:
+            value = ~shiftedImmediate & mask;
+            break;
+
+        case MoveWideKind::MoveZero:
+            value = shiftedImmediate & mask;
+            break;
+
+        case MoveWideKind::MoveKeep: {
+            const std::uint64_t fieldMask = 0xFFFFULL << decoded.shift;
+            value = (state.x[decoded.rd] & mask & ~fieldMask) |
+                (shiftedImmediate & mask);
+            break;
+        }
+        }
+
+        state.x[decoded.rd] = value & mask;
+        state.pc += 4;
+        result.status = StepStatus::Executed;
+        return result;
+    }
+
     case Opcode::Branch:
         state.pc += static_cast<std::uint64_t>(decoded.branchOffset);
         result.status = StepStatus::Executed;
@@ -113,9 +150,7 @@ StepResult Step(CpuState& state, std::uint32_t instructionWord) {
 
     case Opcode::BranchLink:
         state.x[30] = state.pc + 4;
-        state.pc = static_cast<std::uint64_t>(
-            static_cast<std::int64_t>(state.pc) + decoded.branchOffset
-        );
+        state.pc += static_cast<std::uint64_t>(decoded.branchOffset);
         result.status = StepStatus::Executed;
         return result;
 
