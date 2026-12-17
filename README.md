@@ -35,7 +35,7 @@ cmake --build build --config Release
 .\build\Release\MacDows.exe
 ```
 
-The first configure downloads the pinned miniz dependency. The inspector reads the ZIP central directory only; it does not decompress archive entries.
+The first configure downloads the pinned miniz dependency. The inspector reads the ZIP central directory only; it does not decompress archive entries. The portable IPSW inspection library and its synthetic archive tests can also be built on Linux. The native desktop application is Windows-only.
 
 ## Project principles
 
