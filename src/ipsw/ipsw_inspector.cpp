@@ -1,13 +1,11 @@
 #include "macdows/ipsw/ipsw_inspector.hpp"
 
 #include <miniz.h>
-#include <windows.h>
 
 #include <algorithm>
 #include <cstdio>
-#include <cwchar>
+#include <cstdio>
 #include <limits>
-#include <string_view>
 #include <utility>
 
 namespace macdows::ipsw {
@@ -104,14 +102,14 @@ const char* ToString(EntryKind kind) {
 bool Inspect(
     const std::filesystem::path& imagePath,
     Inspection& result,
-    std::wstring& error
+    std::string& error
 ) {
     result = {};
     error.clear();
 
-    FILE* file = nullptr;
-    if (_wfopen_s(&file, imagePath.c_str(), L"rb") != 0 || file == nullptr) {
-        error = L"Windows could not open the selected file.";
+    FILE* file = OpenArchiveFile(imagePath);
+    if (file == nullptr) {
+        error = "Could not open the selected file.";
         return false;
     }
 
@@ -119,7 +117,7 @@ bool Inspect(
     mz_zip_zero_struct(&archive);
 
     if (!mz_zip_reader_init_cfile(&archive, file, 0, 0)) {
-        error = L"Invalid or unsupported ZIP archive: " + ZipError(archive);
+        error = "Invalid or unsupported ZIP archive: " + ZipError(archive);
         std::fclose(file);
         return false;
     }
@@ -128,7 +126,7 @@ bool Inspect(
     const mz_uint count = mz_zip_reader_get_num_files(&archive);
 
     if (count > kMaximumEntries) {
-        error = L"Archive contains more entries than the inspection limit allows.";
+        error = "Archive contains more entries than the inspection limit allows.";
         success = false;
     } else {
         result.entryCount = static_cast<std::uint32_t>(count);
@@ -140,8 +138,8 @@ bool Inspect(
             mz_zip_archive_file_stat stat{};
 
             if (!mz_zip_reader_file_stat(&archive, index, &stat)) {
-                error = L"Could not read ZIP central-directory entry " +
-                    std::to_wstring(index) + L": " + ZipError(archive);
+                error = "Could not read ZIP central-directory entry " +
+                    std::to_string(index) + ": " + ZipError(archive);
                 success = false;
                 break;
             }
