@@ -6,25 +6,26 @@ MacDows is an independent, from-scratch project. It is separate from MacWin and 
 
 ## Current status
 
-The first milestone is a native Windows desktop shell that can select an IPSW file and perform basic file/container checks. This is not yet a macOS emulator and does not boot macOS.
+The native Windows shell can select an IPSW and inspect its ZIP central directory using miniz. It reports archive entries and identifies common restore assets such as `BuildManifest.plist`, `Restore.plist`, kernel caches, device trees, bootloader files, and firmware.
 
-## Planned architecture
+**This is an archive inspector, not a macOS emulator.** It does not extract files, execute guest code, or boot macOS.
+
+## Architecture
 
 - **Desktop application:** native Win32/C++20 interface.
-- **Image inspection:** inspect IPSW container metadata and identify relevant restore assets.
-- **Guest CPU:** research and implement an ARM64-to-x86-64 execution strategy.
-- **Virtual platform:** define guest firmware and virtual device interfaces.
-- **Graphics:** investigate a guest graphics abstraction and host translation path.
-- **Runtime:** coordinate CPU, memory, devices, storage, and diagnostics.
-
-Each subsystem will be developed and tested independently. No boot-chain or firmware modifications are part of the initial milestone.
+- **Image inspection:** read-only IPSW ZIP metadata inspection.
+- **Guest CPU:** planned ARM64-to-x86-64 execution backend.
+- **Virtual platform:** planned guest memory, firmware, and device interfaces.
+- **Graphics:** planned guest graphics abstraction and host translation path.
+- **Runtime:** planned coordination of CPU, memory, devices, storage, and diagnostics.
 
 ## Build
 
 Requirements:
 - Windows 10/11 x64
-- Visual Studio 2022 Build Tools or Visual Studio with the C++ desktop workload
+- Visual Studio 2022 with the C++ desktop workload
 - CMake 3.24+
+- Git available on PATH (CMake FetchContent retrieves miniz 3.0.2)
 
 From a Visual Studio Developer PowerShell:
 
@@ -34,13 +35,20 @@ cmake --build build --config Release
 .\build\Release\MacDows.exe
 ```
 
+The first configure downloads the pinned miniz dependency. The inspector reads the ZIP central directory only; it does not decompress archive entries.
+
 ## Project principles
 
 1. Original implementation; no copied Stela or iDroid code.
 2. Keep the Windows application separate from the emulation core.
 3. Make limitations visible instead of claiming unsupported compatibility.
-4. Add automated tests before integrating complex subsystems.
+4. Treat restore images as untrusted input and inspect them read-only.
+5. Add automated tests before integrating complex subsystems.
+
+## Legal and compatibility note
+
+Apple restore images and macOS are Apple's software. This project does not grant rights to Apple's software, firmware, trademarks, or restore images. Compatibility and licensing questions require separate review.
 
 ## License
 
-License selection is pending. Do not assume this project grants rights to Apple's software, firmware, trademarks, or restore images.
+License selection is pending.
