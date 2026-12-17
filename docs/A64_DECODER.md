@@ -5,6 +5,7 @@ The first CPU milestone now includes a small interpreter for a deliberately limi
 ## Implemented encodings
 
 - NOP
+- MOVN, MOVZ, MOVK (move-wide immediate)
 - ADD (immediate)
 - SUB (immediate)
 - B (immediate)
@@ -22,11 +23,10 @@ For the supported instructions, the decoder exposes the relevant registers, oper
 
 ## Next decoder work
 
-1. MOVZ, MOVN, and MOVK.
-2. Logical immediate and shifted-register operations.
-3. Conditional branches and compare-and-branch.
-4. Load/store addressing modes.
-5. Unit tests from independently verified instruction encodings.
+1. Logical immediate and shifted-register operations.
+2. Conditional branches and compare-and-branch.
+3. Load/store addressing modes.
+4. Unit tests from independently verified instruction encodings.
 
 ## Initial execution support
 
@@ -34,6 +34,7 @@ The single-step executor currently handles the implemented encodings above:
 
 - NOP advances PC by four bytes.
 - ADD/SUB immediate performs 32-bit or 64-bit arithmetic, including the optional immediate shift.
+- MOVN, MOVZ, and MOVK implement 32-bit and 64-bit move-wide immediate operations.
 - ADD/SUB with flag-setting updates NZCV.
 - B and BL apply signed PC-relative byte offsets; BL saves the next PC in X30.
 - RET loads PC from its selected general-purpose register.
