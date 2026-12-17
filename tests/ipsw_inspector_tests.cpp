@@ -185,6 +185,37 @@ void TestA64Decoder() {
     Require(invalidW.opcode == Opcode::Unknown,
         "Reserved 32-bit MOV-wide halfword was accepted.");
 
+
+    const auto andShifted = DecodeA64(0x8A020020u); // AND X0, X1, X2
+    Require(andShifted.opcode == Opcode::LogicalShifted,
+        "Logical shifted-register instruction was not decoded.");
+    Require(andShifted.logicalKind == macdows::cpu::LogicalKind::And,
+        "AND operation kind is incorrect.");
+    Require(andShifted.rn == 1 && andShifted.rm == 2 && andShifted.rd == 0,
+        "Logical shifted-register operands are incorrect.");
+
+    const auto eorShifted = DecodeA64(0xCA021024u); // EOR X4, X1, X2, LSL #4
+    Require(eorShifted.logicalKind == macdows::cpu::LogicalKind::Xor,
+        "EOR operation kind is incorrect.");
+    Require(eorShifted.shiftKind == macdows::cpu::ShiftKind::Lsl &&
+        eorShifted.shift == 4, "LSL shift fields are incorrect.");
+
+    const auto lsr = DecodeA64(0x8A421026u); // AND X6, X1, X2, LSR #4
+    Require(lsr.shiftKind == macdows::cpu::ShiftKind::Lsr && lsr.shift == 4,
+        "LSR shift fields are incorrect.");
+
+    const auto asr = DecodeA64(0xAA8207E7u); // ORR X7, XZR, X2, ASR #1
+    Require(asr.shiftKind == macdows::cpu::ShiftKind::Asr && asr.shift == 1,
+        "ASR shift fields are incorrect.");
+
+    const auto ror = DecodeA64(0xCAC223E8u); // EOR X8, XZR, X2, ROR #8
+    Require(ror.shiftKind == macdows::cpu::ShiftKind::Ror && ror.shift == 8,
+        "ROR shift fields are incorrect.");
+
+    const auto invalidLogicalW = DecodeA64(0x0A028020u);
+    Require(invalidLogicalW.opcode == Opcode::Unknown,
+        "Out-of-range 32-bit logical shift was accepted.");
+
     const auto unknown = DecodeA64(0xFFFFFFFFu);
     Require(unknown.opcode == Opcode::Unknown, "Unknown instruction was misclassified.");
 }
@@ -238,6 +269,53 @@ void TestA64Execution() {
     step = Step(state, 0x72824682u); // MOVK W2, #0x1234
     Require(step.status == StepStatus::Executed, "32-bit MOVK did not execute.");
     Require(state.x[2] == 0xFFFF1234ULL, "32-bit MOVK did not preserve the selected word.");
+
+
+    state.pc = 0x4000;
+    state.x[1] = 0xF0F0;
+    state.x[2] = 0xFF00;
+    step = Step(state, 0x8A020020u); // AND X0, X1, X2
+    Require(step.status == StepStatus::Executed && state.x[0] == 0xF000,
+        "AND shifted-register result is incorrect.");
+
+    state.x[1] = 0xFFFF0000AAAA0000ULL;
+    state.x[2] = 0xFF;
+    step = Step(state, 0x2A020023u); // ORR W3, W1, W2
+    Require(step.status == StepStatus::Executed &&
+        state.x[3] == 0xAAAA00FFULL,
+        "32-bit ORR result or zero-extension is incorrect.");
+
+    state.x[1] = 0x10;
+    state.x[2] = 0x3;
+    step = Step(state, 0xCA021024u); // EOR X4, X1, X2, LSL #4
+    Require(step.status == StepStatus::Executed && state.x[4] == 0x20,
+        "EOR with LSL did not produce the expected result.");
+
+    state.x[1] = UINT64_MAX;
+    state.x[2] = 0xF0;
+    step = Step(state, 0x8A421026u); // AND X6, X1, X2, LSR #4
+    Require(step.status == StepStatus::Executed && state.x[6] == 0xF,
+        "Logical right shift result is incorrect.");
+
+    state.x[2] = 0x8000000000000000ULL;
+    step = Step(state, 0xAA8207E7u); // ORR X7, XZR, X2, ASR #1
+    Require(step.status == StepStatus::Executed &&
+        state.x[7] == 0xC000000000000000ULL,
+        "Arithmetic right shift did not preserve the sign bit.");
+
+    state.x[2] = 0x0123456789ABCDEFULL;
+    step = Step(state, 0xCAC223E8u); // EOR X8, XZR, X2, ROR #8
+    Require(step.status == StepStatus::Executed &&
+        state.x[8] == 0xEF0123456789ABCDULL,
+        "Rotate right result is incorrect.");
+
+    state.x[1] = 0xF0;
+    state.x[2] = 0x0F;
+    step = Step(state, 0xEA020025u); // ANDS X5, X1, X2
+    Require(step.status == StepStatus::Executed && state.x[5] == 0,
+        "ANDS result is incorrect.");
+    Require(state.z && !state.n && !state.c && !state.v,
+        "ANDS did not set logical NZCV flags correctly.");
 
     state.pc = 0x1300;
     step = Step(state, 0x14000002u); // B +8
