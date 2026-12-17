@@ -34,6 +34,7 @@ target_link_libraries(macdows_ipsw PUBLIC miniz)
 
 add_library(macdows_cpu STATIC
     src/cpu/arm64_decoder.cpp
+    src/cpu/arm64_executor.cpp
 )
 target_include_directories(macdows_cpu PUBLIC include)
 target_compile_features(macdows_cpu PUBLIC cxx_std_20)
