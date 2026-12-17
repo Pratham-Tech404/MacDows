@@ -72,6 +72,44 @@ DecodedInstruction DecodeA64(std::uint32_t instruction) {
         return decoded;
     }
 
+
+    // Logical (shifted register): AND, ORR, EOR, and ANDS.
+    if ((instruction & 0x1F200000u) == 0x0A000000u) {
+        const std::uint8_t opc =
+            static_cast<std::uint8_t>((instruction >> 29) & 0x3u);
+        const std::uint8_t shiftKind =
+            static_cast<std::uint8_t>((instruction >> 22) & 0x3u);
+        const std::uint8_t amount =
+            static_cast<std::uint8_t>((instruction >> 10) & 0x3Fu);
+        const bool is64Bit = ((instruction >> 31) & 1u) != 0;
+
+        if ((!is64Bit && amount >= 32)) {
+            return decoded;
+        }
+
+        decoded.opcode = Opcode::LogicalShifted;
+        decoded.is64Bit = is64Bit;
+        decoded.shift = amount;
+        decoded.rm = static_cast<std::uint8_t>((instruction >> 16) & 0x1Fu);
+        decoded.rn = static_cast<std::uint8_t>((instruction >> 5) & 0x1Fu);
+        decoded.rd = static_cast<std::uint8_t>(instruction & 0x1Fu);
+
+        switch (opc) {
+        case 0: decoded.logicalKind = LogicalKind::And; break;
+        case 1: decoded.logicalKind = LogicalKind::Or; break;
+        case 2: decoded.logicalKind = LogicalKind::Xor; break;
+        case 3: decoded.logicalKind = LogicalKind::AndSetFlags; break;
+        }
+
+        switch (shiftKind) {
+        case 0: decoded.shiftKind = ShiftKind::Lsl; break;
+        case 1: decoded.shiftKind = ShiftKind::Lsr; break;
+        case 2: decoded.shiftKind = ShiftKind::Asr; break;
+        case 3: decoded.shiftKind = ShiftKind::Ror; break;
+        }
+        return decoded;
+    }
+
     // Unconditional immediate branch: B and BL.
     if ((instruction & 0x7C000000u) == 0x14000000u) {
         const bool link = ((instruction >> 31) & 1u) != 0;
