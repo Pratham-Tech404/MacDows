@@ -4,7 +4,6 @@
 
 #include <algorithm>
 #include <cstdio>
-#include <cstdio>
 #include <limits>
 #include <utility>
 
@@ -31,29 +30,23 @@ EntryKind Classify(const std::string& archivePath) {
         path.ends_with("/buildmanifest.plist")) {
         return EntryKind::BuildManifest;
     }
-
     if (path == "restore.plist" ||
         path.ends_with("/restore.plist")) {
         return EntryKind::RestoreMetadata;
     }
-
     if (path.find("kernelcache") != std::string::npos) {
         return EntryKind::KernelCache;
     }
-
     if (path.find("devicetree") != std::string::npos) {
         return EntryKind::DeviceTree;
     }
-
     if (path.find("iboot") != std::string::npos ||
         path.find("bootloader") != std::string::npos) {
         return EntryKind::Bootloader;
     }
-
     if (path.find("sep-firmware") != std::string::npos) {
         return EntryKind::SepFirmware;
     }
-
     if (path.starts_with("firmware/") ||
         path.find("/firmware/") != std::string::npos) {
         return EntryKind::Firmware;
@@ -62,25 +55,21 @@ EntryKind Classify(const std::string& archivePath) {
     return EntryKind::Other;
 }
 
-std::wstring ZipError(mz_zip_archive& archive) {
+std::string ZipError(mz_zip_archive& archive) {
     const char* message = mz_zip_get_error_string(mz_zip_get_last_error(&archive));
-    if (message == nullptr) {
-        return L"Unknown ZIP parser error.";
-    }
+    return message != nullptr ? message : "Unknown ZIP parser error.";
+}
 
-    const int required = MultiByteToWideChar(
-        CP_UTF8, 0, message, -1, nullptr, 0
-    );
-    if (required <= 1) {
-        return L"ZIP archive could not be read.";
+FILE* OpenArchiveFile(const std::filesystem::path& path) {
+#ifdef _WIN32
+    FILE* file = nullptr;
+    if (_wfopen_s(&file, path.c_str(), L"rb") != 0) {
+        return nullptr;
     }
-
-    std::wstring converted(static_cast<std::size_t>(required), L'\0');
-    MultiByteToWideChar(
-        CP_UTF8, 0, message, -1, converted.data(), required
-    );
-    converted.resize(static_cast<std::size_t>(required - 1));
-    return converted;
+    return file;
+#else
+    return std::fopen(path.string().c_str(), "rb");
+#endif
 }
 
 } // namespace
