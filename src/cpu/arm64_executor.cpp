@@ -57,7 +57,7 @@ void SetArithmeticFlags(
         state.c = lhs >= rhs; // AArch64 C is set when subtraction has no borrow.
         state.v = ((lhs ^ rhs) & (lhs ^ result) & sign) != 0;
     } else {
-        state.c = (lhs + rhs) > mask;
+        state.c = is64Bit ? (result < lhs) : ((lhs + rhs) > mask);
         state.v = (~(lhs ^ rhs) & (lhs ^ result) & sign) != 0;
     }
 }
@@ -107,9 +107,7 @@ StepResult Step(CpuState& state, std::uint32_t instructionWord) {
     }
 
     case Opcode::Branch:
-        state.pc = static_cast<std::uint64_t>(
-            static_cast<std::int64_t>(state.pc) + decoded.branchOffset
-        );
+        state.pc += static_cast<std::uint64_t>(decoded.branchOffset);
         result.status = StepStatus::Executed;
         return result;
 
