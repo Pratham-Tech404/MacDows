@@ -161,6 +161,30 @@ void TestA64Decoder() {
     Require(ret.opcode == Opcode::Return, "RET was not decoded.");
     Require(ret.rn == 30, "RET source register is incorrect.");
 
+
+    const auto movz = DecodeA64(0xD2824680u); // MOVZ X0, #0x1234
+    Require(movz.opcode == Opcode::MoveWide, "MOVZ was not decoded.");
+    Require(movz.moveWideKind == macdows::cpu::MoveWideKind::MoveZero,
+        "MOVZ operation kind is incorrect.");
+    Require(movz.is64Bit && movz.rd == 0 && movz.immediate == 0x1234,
+        "MOVZ operands are incorrect.");
+
+    const auto movn = DecodeA64(0x92800001u); // MOVN X1, #0
+    Require(movn.opcode == Opcode::MoveWide, "MOVN was not decoded.");
+    Require(movn.moveWideKind == macdows::cpu::MoveWideKind::MoveNot,
+        "MOVN operation kind is incorrect.");
+
+    const auto movk = DecodeA64(0xF2B579A0u); // MOVK X0, #0xABCD, LSL #16
+    Require(movk.opcode == Opcode::MoveWide, "MOVK was not decoded.");
+    Require(movk.moveWideKind == macdows::cpu::MoveWideKind::MoveKeep,
+        "MOVK operation kind is incorrect.");
+    Require(movk.shift == 16 && movk.immediate == 0xABCD,
+        "MOVK immediate shift or value is incorrect.");
+
+    const auto invalidW = DecodeA64(0x72C00000u); // Reserved W-form halfword.
+    Require(invalidW.opcode == Opcode::Unknown,
+        "Reserved 32-bit MOV-wide halfword was accepted.");
+
     const auto unknown = DecodeA64(0xFFFFFFFFu);
     Require(unknown.opcode == Opcode::Unknown, "Unknown instruction was misclassified.");
 }
@@ -192,6 +216,28 @@ void TestA64Execution() {
     Require(state.x[0] == 0, "ADDS did not wrap to zero.");
     Require(state.z && state.c && !state.n && !state.v,
         "ADDS NZCV flags are incorrect for unsigned wraparound.");
+
+
+    state.pc = 0x3000;
+    step = Step(state, 0xD2824680u); // MOVZ X0, #0x1234
+    Require(step.status == StepStatus::Executed, "MOVZ did not execute.");
+    Require(state.x[0] == 0x1234, "MOVZ produced an incorrect value.");
+
+    step = Step(state, 0xF2B579A0u); // MOVK X0, #0xABCD, LSL #16
+    Require(step.status == StepStatus::Executed, "MOVK did not execute.");
+    Require(state.x[0] == 0xABCD1234, "MOVK did not preserve untouched halfwords.");
+
+    step = Step(state, 0x92800001u); // MOVN X1, #0
+    Require(step.status == StepStatus::Executed, "MOVN did not execute.");
+    Require(state.x[1] == UINT64_MAX, "MOVN did not invert the shifted immediate.");
+
+    step = Step(state, 0x72BFFFE2u); // MOVZ W2, #0xFFFF, LSL #16
+    Require(step.status == StepStatus::Executed, "32-bit MOVZ did not execute.");
+    Require(state.x[2] == 0xFFFF0000ULL, "32-bit MOVZ did not zero-extend.");
+
+    step = Step(state, 0x72824682u); // MOVK W2, #0x1234
+    Require(step.status == StepStatus::Executed, "32-bit MOVK did not execute.");
+    Require(state.x[2] == 0xFFFF1234ULL, "32-bit MOVK did not preserve the selected word.");
 
     state.pc = 0x1300;
     step = Step(state, 0x14000002u); // B +8
