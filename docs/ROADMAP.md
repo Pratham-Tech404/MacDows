@@ -25,7 +25,7 @@
 - [x] Define a typed decoded-instruction structure
 - [x] Implement initial decoding for NOP, ADD/SUB immediate, B/BL, and RET
 - [x] Add isolated decoder tests
-- [ ] Add instruction execution semantics and architectural state
+- [x] Add a minimal CPU state and single-step execution semantics for the supported subset
 - [ ] Expand coverage to MOV-wide, logical, conditional branch, and load/store instructions
 - [ ] Evaluate interpreter performance before considering JIT compilation
 
