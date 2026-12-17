@@ -262,7 +262,7 @@ void TestA64Execution() {
     Require(step.status == StepStatus::Executed, "MOVN did not execute.");
     Require(state.x[1] == UINT64_MAX, "MOVN did not invert the shifted immediate.");
 
-    step = Step(state, 0x72BFFFE2u); // MOVZ W2, #0xFFFF, LSL #16
+    step = Step(state, 0x52BFFFE2u); // MOVZ W2, #0xFFFF, LSL #16
     Require(step.status == StepStatus::Executed, "32-bit MOVZ did not execute.");
     Require(state.x[2] == 0xFFFF0000ULL, "32-bit MOVZ did not zero-extend.");
 
