@@ -1,5 +1,8 @@
 #include "macdows/cpu/arm64_executor.hpp"
 
+#include <bit>
+#include <cstdint>
+
 namespace macdows::cpu {
 namespace {
 
@@ -33,6 +36,47 @@ void WriteAddSubDestination(
     }
 
     state.x[reg] = value;
+}
+
+
+std::uint64_t ReadZeroRegister(const CpuState& state, std::uint8_t reg) {
+    return reg == 31 ? 0 : state.x[reg];
+}
+
+std::uint64_t ShiftLogicalOperand(
+    std::uint64_t value,
+    bool is64Bit,
+    ShiftKind kind,
+    std::uint8_t amount
+) {
+    if (is64Bit) {
+        switch (kind) {
+        case ShiftKind::Lsl: return value << amount;
+        case ShiftKind::Lsr: return value >> amount;
+        case ShiftKind::Asr:
+            return static_cast<std::uint64_t>(
+                static_cast<std::int64_t>(value) >> amount
+            );
+        case ShiftKind::Ror:
+            return std::rotr(value, static_cast<int>(amount));
+        }
+    }
+
+    const std::uint32_t word = static_cast<std::uint32_t>(value);
+    switch (kind) {
+    case ShiftKind::Lsl:
+        return static_cast<std::uint32_t>(word << amount);
+    case ShiftKind::Lsr:
+        return static_cast<std::uint32_t>(word >> amount);
+    case ShiftKind::Asr:
+        return static_cast<std::uint32_t>(
+            static_cast<std::int32_t>(word) >> amount
+        );
+    case ShiftKind::Ror:
+        return std::rotr(word, static_cast<int>(amount));
+    }
+
+    return 0;
 }
 
 void SetArithmeticFlags(
@@ -138,6 +182,49 @@ StepResult Step(CpuState& state, std::uint32_t instructionWord) {
         }
 
         state.x[decoded.rd] = value & mask;
+        state.pc += 4;
+        result.status = StepStatus::Executed;
+        return result;
+    }
+
+
+    case Opcode::LogicalShifted: {
+        const std::uint64_t mask = WidthMask(decoded.is64Bit);
+        const std::uint64_t lhs =
+            ReadZeroRegister(state, decoded.rn) & mask;
+        const std::uint64_t rhs = ShiftLogicalOperand(
+            ReadZeroRegister(state, decoded.rm),
+            decoded.is64Bit,
+            decoded.shiftKind,
+            decoded.shift
+        ) & mask;
+
+        std::uint64_t value = 0;
+        switch (decoded.logicalKind) {
+        case LogicalKind::And:
+        case LogicalKind::AndSetFlags:
+            value = lhs & rhs;
+            break;
+        case LogicalKind::Or:
+            value = lhs | rhs;
+            break;
+        case LogicalKind::Xor:
+            value = lhs ^ rhs;
+            break;
+        }
+
+        value &= mask;
+        if (decoded.rd != 31) {
+            state.x[decoded.rd] = value;
+        }
+
+        if (decoded.logicalKind == LogicalKind::AndSetFlags) {
+            state.n = (value & SignBit(decoded.is64Bit)) != 0;
+            state.z = value == 0;
+            state.c = false;
+            state.v = false;
+        }
+
         state.pc += 4;
         result.status = StepStatus::Executed;
         return result;
