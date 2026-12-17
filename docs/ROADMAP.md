@@ -26,7 +26,8 @@
 - [x] Implement initial decoding for NOP, ADD/SUB immediate, B/BL, and RET
 - [x] Add isolated decoder tests
 - [x] Add a minimal CPU state and single-step execution semantics for the supported subset
-- [ ] Expand coverage to MOV-wide, logical, conditional branch, and load/store instructions
+- [x] Expand decoder and interpreter coverage to MOVN, MOVZ, and MOVK
+- [ ] Expand coverage to logical, conditional branch, and load/store instructions
 - [ ] Evaluate interpreter performance before considering JIT compilation
 
 ## Later milestones
