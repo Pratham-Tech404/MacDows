@@ -27,7 +27,8 @@
 - [x] Add isolated decoder tests
 - [x] Add a minimal CPU state and single-step execution semantics for the supported subset
 - [x] Expand decoder and interpreter coverage to MOVN, MOVZ, and MOVK
-- [ ] Expand coverage to logical, conditional branch, and load/store instructions
+- [x] Add logical shifted-register operations (AND, ORR, EOR, ANDS) with LSL/LSR/ASR/ROR
+- [ ] Expand coverage to conditional branches and load/store instructions
 - [ ] Evaluate interpreter performance before considering JIT compilation
 
 ## Later milestones
