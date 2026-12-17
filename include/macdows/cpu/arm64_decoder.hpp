@@ -10,6 +10,7 @@ enum class Opcode {
     AddImmediate,
     SubImmediate,
     MoveWide,
+    LogicalShifted,
     Branch,
     BranchLink,
     Return
@@ -21,12 +22,29 @@ enum class MoveWideKind {
     MoveKeep
 };
 
+enum class LogicalKind {
+    And,
+    Or,
+    Xor,
+    AndSetFlags
+};
+
+enum class ShiftKind {
+    Lsl,
+    Lsr,
+    Asr,
+    Ror
+};
+
 struct DecodedInstruction {
     Opcode opcode = Opcode::Unknown;
     MoveWideKind moveWideKind = MoveWideKind::MoveZero;
+    LogicalKind logicalKind = LogicalKind::And;
+    ShiftKind shiftKind = ShiftKind::Lsl;
     std::uint32_t raw = 0;
     std::uint8_t rd = 0;
     std::uint8_t rn = 0;
+    std::uint8_t rm = 0;
     std::uint8_t halfword = 0;
     std::uint16_t immediate = 0;
     std::uint8_t shift = 0;
