@@ -43,7 +43,7 @@ struct Inspection {
 bool Inspect(
     const std::filesystem::path& imagePath,
     Inspection& result,
-    std::wstring& error
+    std::string& error
 );
 
 const char* ToString(EntryKind kind);
