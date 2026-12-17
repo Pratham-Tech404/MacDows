@@ -129,13 +129,13 @@ void PopulateEntryList(const macdows::ipsw::Inspection& inspection) {
 
 void InspectSelectedImage(const std::filesystem::path& path) {
     macdows::ipsw::Inspection inspection;
-    std::wstring error;
+    std::string error;
 
     SetStatus(L"Reading ZIP central directory. Archive contents are not extracted.");
     SendMessageW(g_entryList, LB_RESETCONTENT, 0, 0);
 
     if (!macdows::ipsw::Inspect(path, inspection, error)) {
-        SetStatus(L"Inspection failed: " + error);
+        SetStatus(L"Inspection failed: " + Utf8ToWide(error));
         return;
     }
 
