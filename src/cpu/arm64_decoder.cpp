@@ -40,6 +40,38 @@ DecodedInstruction DecodeA64(std::uint32_t instruction) {
         return decoded;
     }
 
+    // Move-wide immediate: MOVN, MOVZ, and MOVK.
+    if ((instruction & 0x1F800000u) == 0x12800000u) {
+        const std::uint8_t opc =
+            static_cast<std::uint8_t>((instruction >> 29) & 0x3u);
+        const std::uint8_t halfword =
+            static_cast<std::uint8_t>((instruction >> 21) & 0x3u);
+        const bool is64Bit = ((instruction >> 31) & 1u) != 0;
+
+        // opc == 1 is reserved. W-form instructions cannot select
+        // halfwords 2 or 3 because they would exceed the 32-bit destination.
+        if (opc == 1 || (!is64Bit && halfword > 1)) {
+            return decoded;
+        }
+
+        decoded.opcode = Opcode::MoveWide;
+        decoded.is64Bit = is64Bit;
+        decoded.halfword = halfword;
+        decoded.shift = static_cast<std::uint8_t>(halfword * 16);
+        decoded.immediate = static_cast<std::uint16_t>(
+            (instruction >> 5) & 0xFFFFu
+        );
+        decoded.rd = static_cast<std::uint8_t>(instruction & 0x1Fu);
+
+        switch (opc) {
+        case 0: decoded.moveWideKind = MoveWideKind::MoveNot; break;
+        case 2: decoded.moveWideKind = MoveWideKind::MoveZero; break;
+        case 3: decoded.moveWideKind = MoveWideKind::MoveKeep; break;
+        default: return DecodedInstruction{.raw = instruction};
+        }
+        return decoded;
+    }
+
     // Unconditional immediate branch: B and BL.
     if ((instruction & 0x7C000000u) == 0x14000000u) {
         const bool link = ((instruction >> 31) & 1u) != 0;
