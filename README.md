@@ -14,7 +14,7 @@ The native Windows shell can select an IPSW and inspect its ZIP central director
 
 - **Desktop application:** native Win32/C++20 interface.
 - **Image inspection:** read-only IPSW ZIP metadata inspection.
-- **Guest CPU:** initial A64 decoder and single-step interpreter for NOP, MOVN/MOVZ/MOVK, ADD/SUB immediate, B/BL, and RET. No guest memory or boot loop exists yet.
+- **Guest CPU:** initial A64 decoder and single-step interpreter for NOP, MOVN/MOVZ/MOVK, logical shifted-register operations, ADD/SUB immediate, B/BL, and RET. No guest memory or boot loop exists yet.
 - **Virtual platform:** planned guest memory, firmware, and device interfaces.
 - **Graphics:** planned guest graphics abstraction and host translation path.
 - **Runtime:** planned coordination of CPU, memory, devices, storage, and diagnostics.
