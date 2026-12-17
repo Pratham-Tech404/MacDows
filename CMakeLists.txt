@@ -32,6 +32,12 @@ target_include_directories(macdows_ipsw PUBLIC include)
 target_compile_features(macdows_ipsw PUBLIC cxx_std_20)
 target_link_libraries(macdows_ipsw PUBLIC miniz)
 
+add_library(macdows_cpu STATIC
+    src/cpu/arm64_decoder.cpp
+)
+target_include_directories(macdows_cpu PUBLIC include)
+target_compile_features(macdows_cpu PUBLIC cxx_std_20)
+
 if(WIN32)
     add_executable(MacDows WIN32
         src/main.cpp
@@ -47,6 +53,7 @@ if(WIN32)
 
     target_link_libraries(MacDows PRIVATE
         macdows_ipsw
+        macdows_cpu
         ole32
         shell32
     )
@@ -65,6 +72,6 @@ if(BUILD_TESTING)
         tests/ipsw_inspector_tests.cpp
     )
     target_compile_features(macdows_ipsw_tests PRIVATE cxx_std_20)
-    target_link_libraries(macdows_ipsw_tests PRIVATE macdows_ipsw miniz)
+    target_link_libraries(macdows_ipsw_tests PRIVATE macdows_ipsw macdows_cpu miniz)
     add_test(NAME macdows_ipsw_tests COMMAND macdows_ipsw_tests)
 endif()
