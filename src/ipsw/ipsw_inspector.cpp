@@ -1,12 +1,14 @@
 #include "macdows/ipsw/ipsw_inspector.hpp"
 
 #include <miniz.h>
+#include <windows.h>
 
 #include <algorithm>
 #include <cstdio>
 #include <cwchar>
 #include <limits>
 #include <string_view>
+#include <utility>
 
 namespace macdows::ipsw {
 namespace {
