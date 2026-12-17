@@ -4,22 +4,24 @@
 
 - [x] Native Win32 window
 - [x] IPSW file picker
-- [x] Basic ZIP signature check
-- [x] File-size reporting
 - [x] Initial guest CPU backend interface
 - [ ] Build and smoke-test on Windows x64
 
-## Milestone 0.2: IPSW inspection
+## Milestone 0.2: Read-only IPSW inspection
 
-- [ ] Add a maintained ZIP-reading dependency
-- [ ] Read the archive central directory safely
-- [ ] Locate and report restore metadata
-- [ ] Validate archive structure and report malformed entries
-- [ ] Keep inspection read-only
+- [x] Add a pinned ZIP-reading dependency (miniz 3.0.2)
+- [x] Read the archive central directory
+- [x] Identify BuildManifest.plist and Restore.plist
+- [x] Classify common kernel, device-tree, bootloader, SEP, and firmware entries
+- [x] Report ZIP64 and encrypted/unsupported entries
+- [x] Keep inspection read-only; do not extract archive contents
+- [ ] Add synthetic archive tests
+- [ ] Test against multiple real IPSW files on Windows
 
 ## Milestone 0.3: CPU research prototype
 
 - [ ] Document the required ARMv8-A instruction-set subset
+- [ ] Define guest register and processor-state structures
 - [ ] Implement a small, test-driven ARM64 decoder
 - [ ] Add isolated instruction semantic tests
 - [ ] Evaluate interpreter performance before considering JIT compilation
