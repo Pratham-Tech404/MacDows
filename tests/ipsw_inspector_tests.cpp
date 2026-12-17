@@ -1,5 +1,6 @@
 #include "macdows/ipsw/ipsw_inspector.hpp"
 #include "macdows/cpu/arm64_decoder.hpp"
+#include "macdows/cpu/arm64_executor.hpp"
 
 #include <miniz.h>
 
@@ -164,6 +165,57 @@ void TestA64Decoder() {
     Require(unknown.opcode == Opcode::Unknown, "Unknown instruction was misclassified.");
 }
 
+void TestA64Execution() {
+    using macdows::cpu::CpuState;
+    using macdows::cpu::Step;
+    using macdows::cpu::StepStatus;
+
+    CpuState state;
+    state.pc = 0x1000;
+    state.x[1] = 41;
+
+    auto step = Step(state, 0x91000420u); // ADD X0, X1, #1
+    Require(step.status == StepStatus::Executed, "ADD did not execute.");
+    Require(state.x[0] == 42, "ADD produced an incorrect result.");
+    Require(state.pc == 0x1004, "ADD did not advance PC by four bytes.");
+
+    state.pc = 0x1100;
+    state.x[3] = 0x200;
+    step = Step(state, 0x51048C62u); // SUB W2, W3, #0x123
+    Require(step.status == StepStatus::Executed, "SUB did not execute.");
+    Require(state.x[2] == 0xDD, "32-bit SUB result or zero-extension is incorrect.");
+
+    state.pc = 0x1200;
+    state.x[1] = UINT64_MAX;
+    step = Step(state, 0xB1000420u); // ADDS X0, X1, #1
+    Require(step.status == StepStatus::Executed, "ADDS did not execute.");
+    Require(state.x[0] == 0, "ADDS did not wrap to zero.");
+    Require(state.z && state.c && !state.n && !state.v,
+        "ADDS NZCV flags are incorrect for unsigned wraparound.");
+
+    state.pc = 0x1300;
+    step = Step(state, 0x14000002u); // B +8
+    Require(step.status == StepStatus::Executed, "B did not execute.");
+    Require(state.pc == 0x1308, "B target is incorrect.");
+
+    state.pc = 0x2000;
+    step = Step(state, 0x97FFFFFFu); // BL -4
+    Require(step.status == StepStatus::Executed, "BL did not execute.");
+    Require(state.pc == 0x1FFC, "BL target is incorrect.");
+    Require(state.x[30] == 0x2004, "BL did not save the return address in X30.");
+
+    state.x[30] = 0xABCDEF00;
+    step = Step(state, 0xD65F03C0u); // RET X30
+    Require(step.status == StepStatus::Executed, "RET did not execute.");
+    Require(state.pc == 0xABCDEF00, "RET did not branch to X30.");
+
+    const auto previousPc = state.pc;
+    step = Step(state, 0xFFFFFFFFu);
+    Require(step.status == StepStatus::UnsupportedInstruction,
+        "Unknown instruction was incorrectly executed.");
+    Require(state.pc == previousPc, "Unknown instruction changed the PC.");
+}
+
 } // namespace
 
 int main() {
@@ -171,6 +223,7 @@ int main() {
         TestValidArchive();
         TestInvalidArchive();
         TestA64Decoder();
+        TestA64Execution();
         std::cout << "MacDows core tests passed.\n";
         return 0;
     } catch (const std::exception& exception) {
