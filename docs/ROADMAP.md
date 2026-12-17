@@ -15,8 +15,9 @@
 - [x] Classify common kernel, device-tree, bootloader, SEP, and firmware entries
 - [x] Report ZIP64 and encrypted/unsupported entries
 - [x] Keep inspection read-only; do not extract archive contents
-- [ ] Add synthetic archive tests
+- [x] Add synthetic archive tests
 - [ ] Test against multiple real IPSW files on Windows
+- [ ] Confirm Windows and Linux CI builds pass
 
 ## Milestone 0.3: CPU research prototype
 
